@@ -1,0 +1,11 @@
+C:\Users\Admin\Desktop\проект по с#\src\Automoyka.Core\bin\Debug\net8.0\Automoyka.Core.deps.json
+C:\Users\Admin\Desktop\проект по с#\src\Automoyka.Core\bin\Debug\net8.0\Automoyka.Core.dll
+C:\Users\Admin\Desktop\проект по с#\src\Automoyka.Core\bin\Debug\net8.0\Automoyka.Core.pdb
+C:\Users\Admin\Desktop\проект по с#\src\Automoyka.Core\obj\Debug\net8.0\Automoyka.Core.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Admin\Desktop\проект по с#\src\Automoyka.Core\obj\Debug\net8.0\Automoyka.Core.AssemblyInfoInputs.cache
+C:\Users\Admin\Desktop\проект по с#\src\Automoyka.Core\obj\Debug\net8.0\Automoyka.Core.AssemblyInfo.cs
+C:\Users\Admin\Desktop\проект по с#\src\Automoyka.Core\obj\Debug\net8.0\Automoyka.Core.csproj.CoreCompileInputs.cache
+C:\Users\Admin\Desktop\проект по с#\src\Automoyka.Core\obj\Debug\net8.0\Automoyka.Core.dll
+C:\Users\Admin\Desktop\проект по с#\src\Automoyka.Core\obj\Debug\net8.0\refint\Automoyka.Core.dll
+C:\Users\Admin\Desktop\проект по с#\src\Automoyka.Core\obj\Debug\net8.0\Automoyka.Core.pdb
+C:\Users\Admin\Desktop\проект по с#\src\Automoyka.Core\obj\Debug\net8.0\ref\Automoyka.Core.dll

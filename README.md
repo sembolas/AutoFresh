@@ -146,12 +146,15 @@ Automoyka.sln
 │   │   ├── Models/                     # Role, User, Client, Car, Booking и др.
 │   │   ├── Enums/                      # BookingStatus, PostStatus, ServiceStatus
 │   │   ├── Interfaces/                 # IAuthenticationService, IClientService, IBookingService
+│   │   ├── PasswordHasher.cs           # PBKDF2: хеширование и проверка паролей
 │   │   └── Validation/                 # правила проверки данных
 │   └── Automoyka.Data/                 # слой доступа к данным (net8.0)
 │       ├── Context/                    # AutomoykaDbContext, design-time factory
 │       ├── Configurations/             # IEntityTypeConfiguration для каждой таблицы
+│       ├── Migrations/                 # миграции EF Core (InitialCreate)
+│       ├── Services/                   # AuthenticationService
 │       ├── Repositories/               # реализации репозиториев
-│       └── Seed/                       # начальные данные (роли, услуги, посты)
+│       └── Seed/                       # DbInitializer: роли, услуги, посты, причины отмен
 ├── tests/
 │   └── Automoyka.Tests/                # xUnit: Core/ и Data/
 ├── docs/                               # документация по ГОСТ 34
@@ -170,10 +173,56 @@ dotnet test Automoyka.sln           # запуск тестов
 dotnet run --project src/Automoyka.App
 ```
 
-Для работы с БД используется строка подключения `ConnectionStrings:Automoyka`
-из `src/Automoyka.App/appsettings.json`. Команды EF Core выполняются из проекта
-`Automoyka.Data`; design-time строка подключения берётся из переменной окружения
-`AUTOMOYKA_DB` либо значения по умолчанию (`localhost`, база `automoyka`).
+### Настройка базы данных
+
+1. Установить PostgreSQL 16 и убедиться, что служба запущена
+   (`postgresql-16`, порт 5432).
+2. Создать базу данных:
+
+   ```bash
+   "C:\Program Files\PostgreSQL\16\bin\psql.exe" -U postgres -c "CREATE DATABASE automoyka"
+   ```
+
+3. Указать свою строку подключения в `src/Automoyka.App/appsettings.json`:
+
+   ```json
+   {
+     "ConnectionStrings": {
+       "Automoyka": "Host=localhost;Port=5432;Database=automoyka;Username=postgres;Password=<ваш пароль>"
+     }
+   }
+   ```
+
+4. Применить миграции (нужен пакет `dotnet-ef` версии 8.x):
+
+   ```bash
+   dotnet tool install --global dotnet-ef --version 8.0.11
+   dotnet ef database update --project src/Automoyka.Data --startup-project src/Automoyka.Data
+   ```
+
+Миграции и справочники применяются автоматически при запуске приложения
+(`DbInitializer.InitializeAsync` в `App.OnStartup`), поэтому шаг 4 необязателен —
+при первом запуске таблицы создадутся сами.
+
+Первичные данные:
+
+| Сущность | Значения |
+|---|---|
+| Роли | Администратор, Оператор, Руководитель |
+| Учётная запись | логин `admin`, пароль `admin123` |
+| Посты | Бокс №1, Бокс №2, Бокс №3 |
+| Услуги | Мойка кузова (500 ₽, 20 мин), Комплексная мойка (1200 ₽, 45 мин), Химчистка салона (1500 ₽, 60 мин), Полировка (1200 ₽, 40 мин) |
+| Причины отмены | Клиент не приехал, Перенос по просьбе клиента, Дубль записи, Пост в обслуживании |
+
+Пароль администратора хранится как PBKDF2-хеш (SHA-256, 10 000 итераций);
+после входа в рабочей среде его следует сменить.
+
+### Конфигурация и зависимости
+
+Приложение использует `Microsoft.Extensions.Configuration` для чтения
+`appsettings.json` и `Microsoft.Extensions.DependencyInjection` для сборки
+контейнера (`Infrastructure/AppServices.cs`). `DbContext` регистрируется через
+`AddDbContextFactory`, что даёт фоновым операциям изолированные контексты.
 
 ---
 
@@ -208,19 +257,22 @@ dotnet run --project src/Automoyka.App
 - [x] Создать solution и проекты `App`, `Core`, `Data`, `Tests`.
 - [x] Подключить EF Core, Npgsql, зависимости и настройки сборки.
 - [x] Настроить `DbContext`, конфигурации сущностей.
-- [ ] Создать миграции и применить их к базе данных.
+- [x] Создать миграцию `InitialCreate`.
+- [ ] Применить миграции к базе данных.
 - [x] Подготовить базовые стили и ресурсы WPF, каркас главного окна.
-- [ ] Настроить журналирование и глобальную обработку исключений.
-- [ ] Создать скрипт инициализации БД и тестовые данные (seed).
+- [x] Настроить чтение конфигурации из `appsettings.json` и DI-контейнер.
+- [x] Создать начальные данные (seed): роли, администратор, услуги, посты, причины отмен.
+- [ ] Настроить журналирование событий и анализ журналов.
 
 **Результат:** собираемое приложение, подключённая БД, миграции.
 
 ### Этап 4. Аутентификация и разграничение прав
 
-- [ ] Экран входа, проверка учётных данных, хеширование паролей.
-- [ ] Хранение текущего пользователя и его роли в сессии.
+- [x] Экран входа, проверка учётных данных, хеширование паролей (PBKDF2).
+- [x] Хранение текущего пользователя и его роли в сессии.
 - [ ] Проверка прав на операции и видимость разделов.
-- [ ] Блокировка учётных записей, завершение сеанса по бездействию.
+- [x] Блокировка учётных записей (проверка `IsBlocked` в `AuthenticationService`).
+- [ ] Завершение пользовательского сеанса по бездействию.
 - [ ] Журналирование входов и значимых действий.
 
 **Результат:** вход в систему и работающий контроль доступа.

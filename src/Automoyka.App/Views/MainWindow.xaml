@@ -24,6 +24,10 @@
                 <TextBlock Text="Автоматизация работы автомойки"
                            Style="{StaticResource CaptionText}" Margin="0,4,0,24" />
 
+                <TextBlock Text="{Binding WelcomeMessage}"
+                           TextWrapping="Wrap"
+                           Margin="0,0,0,16" />
+
                 <TextBlock Text="Разделы системы появятся на следующих этапах."
                            TextWrapping="Wrap" Foreground="{StaticResource MutedTextBrush}" />
             </StackPanel>

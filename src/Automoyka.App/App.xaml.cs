@@ -1,14 +1,75 @@
 using System.Windows;
 using System.Windows.Threading;
+using Automoyka.App.Infrastructure;
+using Automoyka.App.ViewModels;
+using Automoyka.App.Views;
+using Automoyka.Data.Context;
+using Automoyka.Data.Seed;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Automoyka.App;
 
 public partial class App : Application
 {
+    private ServiceProvider? _services;
+
+    public static IServiceProvider Services { get; private set; } = null!;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         DispatcherUnhandledException += OnDispatcherUnhandledException;
+
+        var configuration = AppServices.BuildConfiguration();
+        _services = AppServices.BuildServiceProvider(configuration);
+        Services = _services;
+
+        // Миграции и справочники выполняются до показа окон (ТЗ 4.1.10).
+        if (!TryInitializeDatabase())
+        {
+            Shutdown();
+            return;
+        }
+
+        var login = new LoginWindow(Services.GetRequiredService<LoginViewModel>());
+        if (login.ShowDialog() != true)
+        {
+            Shutdown();
+            return;
+        }
+
+        var main = new MainWindow(Services.GetRequiredService<MainViewModel>());
+        MainWindow = main;
+        main.Show();
+    }
+
+    private bool TryInitializeDatabase()
+    {
+        try
+        {
+            var factory = _services!.GetRequiredService<IDbContextFactory<AutomoykaDbContext>>();
+            using var context = factory.CreateDbContext();
+            DbInitializer.InitializeAsync(context).GetAwaiter().GetResult();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                $"Не удалось подготовить базу данных.\n\n{ex.InnerException?.Message ?? ex.Message}\n\n" +
+                "Проверьте, что сервер PostgreSQL запущен и строка подключения в appsettings.json верна.",
+                "АС «Автомойка»",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+
+            return false;
+        }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _services?.Dispose();
+        base.OnExit(e);
     }
 
     private static void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)

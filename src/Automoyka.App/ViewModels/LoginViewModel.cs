@@ -80,15 +80,20 @@ public class LoginViewModel : ViewModelBase
 
             if (user is null)
             {
+                // В журнал не попадают пароли (ТЗ 4.1.9).
+                AppLog.Info($"Неудачная попытка входа: логин «{Login.Trim()}».");
                 ErrorMessage = "Неверный логин или пароль.";
                 return;
             }
 
+            AppLog.Info($"Вход выполнен: {user.Login}.");
             SignInSucceeded = true;
             OnPropertyChanged(nameof(SignInSucceeded));
         }
         catch (Exception ex)
         {
+            AppLog.Error("Ошибка при входе в систему", ex);
+
             // Недоступность БД не должна считаться успешным входом (ТЗ 4.2.1).
             ErrorMessage = "Сервер базы данных недоступен. " +
                            (ex.InnerException?.Message ?? ex.Message);

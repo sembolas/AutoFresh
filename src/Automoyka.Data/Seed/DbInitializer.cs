@@ -8,49 +8,45 @@ namespace Automoyka.Data.Seed;
 
 /// <summary>
 /// Инициализация базы данных: применение миграций и заполнение справочников (ТЗ 4.2.3, 4.2.4).
-/// Повторный вызов безопасен — данные добавляются только при пустых таблицах.
+/// Вызывается однократно при запуске приложения; повторный вызов безопасен —
+/// данные добавляются только при пустых таблицах.
 /// </summary>
 public static class DbInitializer
 {
     public const string AdminLogin = "admin";
     public const string AdminPassword = "admin123";
 
-    public static async Task InitializeAsync(
-        AutomoykaDbContext context,
-        CancellationToken cancellationToken = default)
+    public static void Initialize(AutomoykaDbContext context)
     {
-        await context.Database.MigrateAsync(cancellationToken);
+        context.Database.Migrate();
 
-        await SeedRolesAsync(context, cancellationToken);
-        await SeedUsersAsync(context, cancellationToken);
-        await SeedPostsAsync(context, cancellationToken);
-        await SeedServicesAsync(context, cancellationToken);
-        await SeedCancelReasonsAsync(context, cancellationToken);
+        SeedRoles(context);
+        SeedUsers(context);
+        SeedPosts(context);
+        SeedServices(context);
+        SeedCancelReasons(context);
     }
 
-    private static async Task SeedRolesAsync(
-        AutomoykaDbContext context, CancellationToken cancellationToken)
+    private static void SeedRoles(AutomoykaDbContext context)
     {
         var known = new[] { RoleNames.Administrator, RoleNames.Operator, RoleNames.Manager };
 
-        var existing = await context.Roles.Select(r => r.Name).ToListAsync(cancellationToken);
+        var existing = context.Roles.Select(r => r.Name).ToList();
         var missing = known.Except(existing).ToList();
 
         if (missing.Count == 0)
             return;
 
         context.Roles.AddRange(missing.Select(name => new Role { Name = name }));
-        await context.SaveChangesAsync(cancellationToken);
+        context.SaveChanges();
     }
 
-    private static async Task SeedUsersAsync(
-        AutomoykaDbContext context, CancellationToken cancellationToken)
+    private static void SeedUsers(AutomoykaDbContext context)
     {
-        if (await context.Users.AnyAsync(u => u.Login == AdminLogin, cancellationToken))
+        if (context.Users.Any(u => u.Login == AdminLogin))
             return;
 
-        var adminRole = await context.Roles
-            .FirstAsync(r => r.Name == RoleNames.Administrator, cancellationToken);
+        var adminRole = context.Roles.First(r => r.Name == RoleNames.Administrator);
 
         context.Users.Add(new User
         {
@@ -61,13 +57,12 @@ public static class DbInitializer
             IsBlocked = false
         });
 
-        await context.SaveChangesAsync(cancellationToken);
+        context.SaveChanges();
     }
 
-    private static async Task SeedPostsAsync(
-        AutomoykaDbContext context, CancellationToken cancellationToken)
+    private static void SeedPosts(AutomoykaDbContext context)
     {
-        if (await context.Posts.AnyAsync(cancellationToken))
+        if (context.Posts.Any())
             return;
 
         context.Posts.AddRange(
@@ -75,13 +70,12 @@ public static class DbInitializer
             new Post { Name = "Бокс №2", Status = PostStatus.Active },
             new Post { Name = "Бокс №3", Status = PostStatus.Active });
 
-        await context.SaveChangesAsync(cancellationToken);
+        context.SaveChanges();
     }
 
-    private static async Task SeedServicesAsync(
-        AutomoykaDbContext context, CancellationToken cancellationToken)
+    private static void SeedServices(AutomoykaDbContext context)
     {
-        if (await context.Services.AnyAsync(cancellationToken))
+        if (context.Services.Any())
             return;
 
         context.Services.AddRange(
@@ -90,13 +84,12 @@ public static class DbInitializer
             new Service { Name = "Химчистка салона", Price = 1500m, DurationMinutes = 60 },
             new Service { Name = "Полировка", Price = 1200m, DurationMinutes = 40 });
 
-        await context.SaveChangesAsync(cancellationToken);
+        context.SaveChanges();
     }
 
-    private static async Task SeedCancelReasonsAsync(
-        AutomoykaDbContext context, CancellationToken cancellationToken)
+    private static void SeedCancelReasons(AutomoykaDbContext context)
     {
-        if (await context.CancelReasons.AnyAsync(cancellationToken))
+        if (context.CancelReasons.Any())
             return;
 
         context.CancelReasons.AddRange(
@@ -105,7 +98,7 @@ public static class DbInitializer
             new CancelReason { Name = "Дубль записи" },
             new CancelReason { Name = "Пост в обслуживании" });
 
-        await context.SaveChangesAsync(cancellationToken);
+        context.SaveChanges();
     }
 }
 

@@ -50,11 +50,15 @@ public partial class App : Application
         {
             var factory = _services!.GetRequiredService<IDbContextFactory<AutomoykaDbContext>>();
             using var context = factory.CreateDbContext();
-            DbInitializer.InitializeAsync(context).GetAwaiter().GetResult();
+            DbInitializer.Initialize(context);
+
+            AppLog.Info("База данных готова к работе.");
             return true;
         }
         catch (Exception ex)
         {
+            AppLog.Error("Ошибка инициализации базы данных", ex);
+
             MessageBox.Show(
                 $"Не удалось подготовить базу данных.\n\n{ex.InnerException?.Message ?? ex.Message}\n\n" +
                 "Проверьте, что сервер PostgreSQL запущен и строка подключения в appsettings.json верна.",
@@ -74,6 +78,8 @@ public partial class App : Application
 
     private static void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
+        AppLog.Error("Необработанное исключение интерфейса", e.Exception);
+
         MessageBox.Show(
             $"Произошла непредвиденная ошибка:\n{e.Exception.Message}",
             "АС «Автомойка»",

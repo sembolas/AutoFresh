@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Automoyka.Data.Migrations
 {
     [DbContext(typeof(AutomoykaDbContext))]
-    [Migration("20261202050924_InitialCreate")]
+    [Migration("20261202051425_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -252,9 +252,7 @@ namespace Automoyka.Data.Migrations
                         .HasColumnType("character varying(100)");
 
                     b.Property<int>("Status")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(1);
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 

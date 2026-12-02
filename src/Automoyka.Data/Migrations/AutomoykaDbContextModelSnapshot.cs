@@ -249,9 +249,7 @@ namespace Automoyka.Data.Migrations
                         .HasColumnType("character varying(100)");
 
                     b.Property<int>("Status")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(1);
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 

@@ -16,6 +16,7 @@ public static class AppServices
         new ConfigurationBuilder()
             .SetBasePath(AppContext.BaseDirectory)
             .AddJsonFile("appsettings.json", optional: false)
+            .AddJsonFile("appsettings.Local.json", optional: true)
             .Build();
 
     public static ServiceProvider BuildServiceProvider(IConfiguration configuration)

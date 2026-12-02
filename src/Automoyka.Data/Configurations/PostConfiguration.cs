@@ -13,9 +13,7 @@ public class PostConfiguration : IEntityTypeConfiguration<Post>
 
         builder.HasKey(p => p.Id);
         builder.Property(p => p.Name).HasMaxLength(100).IsRequired();
-        builder.Property(p => p.Status)
-            .HasConversion<int>()
-            .HasDefaultValue((int)Core.Enums.PostStatus.Active);
+        builder.Property(p => p.Status).HasConversion<int>();
 
         builder.HasIndex(p => p.Name).IsUnique();
     }

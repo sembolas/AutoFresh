@@ -3,6 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:Automoyka.App.ViewModels"
+        xmlns:views="clr-namespace:Automoyka.App.Views"
         mc:Ignorable="d"
         Title="{Binding ApplicationTitle}"
         Height="750" Width="1200"
@@ -10,27 +12,72 @@
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BackgroundBrush}">
 
+    <Window.Resources>
+        <!-- Разделы пока представлены заглушками (этапы 5–9 плана работ). -->
+        <DataTemplate DataType="{x:Type vm:PlaceholderViewModel}">
+            <views:PlaceholderView />
+        </DataTemplate>
+    </Window.Resources>
+
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="240" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!-- Боковая навигация -->
+        <!-- Боковая навигация: разделы видны только при наличии прав (ТЗ 4.2.2) -->
         <Border Grid.Column="0" Background="{StaticResource SurfaceBrush}"
                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
-            <StackPanel Margin="16,24">
-                <TextBlock Text="АС «Автомойка»" Style="{StaticResource HeaderText}" />
-                <TextBlock Text="Автоматизация работы автомойки"
-                           Style="{StaticResource CaptionText}" Margin="0,4,0,24" />
+            <DockPanel Margin="16,24">
+                <StackPanel DockPanel.Dock="Top">
+                    <TextBlock Text="АС «Автомойка»" Style="{StaticResource HeaderText}" />
+                    <TextBlock Text="Автоматизация работы автомойки"
+                               Style="{StaticResource CaptionText}" Margin="0,4,0,16" />
 
-                <TextBlock Text="{Binding WelcomeMessage}"
-                           TextWrapping="Wrap"
-                           Margin="0,0,0,16" />
+                    <TextBlock Text="{Binding WelcomeMessage}"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,16" />
 
-                <TextBlock Text="Разделы системы появятся на следующих этапах."
-                           TextWrapping="Wrap" Foreground="{StaticResource MutedTextBrush}" />
-            </StackPanel>
+                    <Button Content="Расписание и записи"
+                            Style="{StaticResource NavButton}"
+                            Command="{Binding ScheduleCommand}"
+                            Visibility="{Binding CanViewSchedule, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="Клиенты"
+                            Style="{StaticResource NavButton}"
+                            Command="{Binding ClientsCommand}"
+                            Visibility="{Binding CanViewClients, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="Автомобили"
+                            Style="{StaticResource NavButton}"
+                            Command="{Binding CarsCommand}"
+                            Visibility="{Binding CanViewCars, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="Услуги"
+                            Style="{StaticResource NavButton}"
+                            Command="{Binding ServicesCommand}"
+                            Visibility="{Binding CanViewServices, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="Посты"
+                            Style="{StaticResource NavButton}"
+                            Command="{Binding PostsCommand}"
+                            Visibility="{Binding CanViewPosts, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="Отчёты"
+                            Style="{StaticResource NavButton}"
+                            Command="{Binding ReportsCommand}"
+                            Visibility="{Binding CanViewReports, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="Пользователи"
+                            Style="{StaticResource NavButton}"
+                            Command="{Binding UsersCommand}"
+                            Visibility="{Binding CanManageUsers, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="Журнал событий"
+                            Style="{StaticResource NavButton}"
+                            Command="{Binding AuditCommand}"
+                            Visibility="{Binding CanViewAudit, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+
+                <Button DockPanel.Dock="Bottom"
+                        Content="Выйти"
+                        Style="{StaticResource SecondaryButton}"
+                        Command="{Binding SignOutCommand}"
+                        Margin="0,16,0,0" />
+            </DockPanel>
         </Border>
 
         <!-- Рабочая область -->
@@ -40,13 +87,12 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <TextBlock Grid.Row="0" Text="Главное окно" Style="{StaticResource HeaderText}" />
+            <ContentControl Grid.Row="0" Content="{Binding CurrentSection}" />
 
             <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,16,0,0">
-                <TextBlock Text="Каркас приложения готов. Модули подключаются поэтапно согласно плану работ."
-                           TextWrapping="Wrap"
-                           VerticalAlignment="Top"
-                           Foreground="{StaticResource MutedTextBrush}" />
+                <TextBlock Text="{Binding StatusMessage}"
+                           Style="{StaticResource CaptionText}"
+                           VerticalAlignment="Top" />
             </Border>
         </Grid>
     </Grid>

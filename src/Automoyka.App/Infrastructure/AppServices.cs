@@ -35,6 +35,8 @@ public static class AppServices
 
         services.AddSingleton<IAuthenticationService, AuthenticationService>();
         services.AddSingleton<IPermissionService, PermissionService>();
+        services.AddSingleton<IClientService, ClientService>();
+        services.AddSingleton<ICarService, CarService>();
 
         services.AddTransient<ViewModels.LoginViewModel>();
         services.AddTransient<ViewModels.MainViewModel>();

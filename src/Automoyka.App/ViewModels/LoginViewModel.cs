@@ -17,7 +17,11 @@ public class LoginViewModel : ViewModelBase
     public LoginViewModel(IAuthenticationService authentication)
     {
         _authentication = authentication;
-        SignInCommand = new RelayCommand(_ => SignIn(), _ => CanSignIn);
+
+        // Команда выполняется асинхронно: ожидание задачи через GetResult()
+        // блокирует UI-поток и приводит к взаимной блокировке (deadlock),
+        // потому что продолжение SignInAsync не может попасть в Dispatcher.
+        SignInCommand = new RelayCommand(async _ => await SignInAsync(), _ => CanSignIn);
     }
 
     public string Login
@@ -68,15 +72,14 @@ public class LoginViewModel : ViewModelBase
                               && !string.IsNullOrWhiteSpace(Login)
                               && !string.IsNullOrEmpty(Password);
 
-    public void SignIn()
+    public async Task SignInAsync()
     {
         IsBusy = true;
         ErrorMessage = string.Empty;
 
         try
         {
-            var user = _authentication.SignInAsync(Login.Trim(), Password)
-                .GetAwaiter().GetResult();
+            var user = await _authentication.SignInAsync(Login.Trim(), Password);
 
             if (user is null)
             {

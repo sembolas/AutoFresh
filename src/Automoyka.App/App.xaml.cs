@@ -45,6 +45,10 @@ public partial class App : Application
             Services.GetRequiredService<IConfiguration>());
         MainWindow = main;
         main.Show();
+
+        // После показа главного окна переключаем режим завершения
+        // обратно на OnMainWindowClose (ТЗ 4.2.1: завершение сеанса по бездействию).
+        ShutdownMode = ShutdownMode.OnMainWindowClose;
     }
 
     private bool TryInitializeDatabase()

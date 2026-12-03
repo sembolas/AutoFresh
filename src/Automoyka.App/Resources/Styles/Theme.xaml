@@ -1,8 +1,12 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:converters="clr-namespace:Automoyka.App.Converters">
 
     <!-- Конвертеры -->
     <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    <converters:BookingStatusConverter x:Key="BookingStatus" />
+    <converters:NullToVisibilityConverter x:Key="NullToVisibility" />
+    <converters:NullToVisibilityConverter x:Key="NotNullToVisibility" Invert="True" />
 
     <!-- Палитра -->
     <Color x:Key="PrimaryColor">#1F6FEB</Color>

@@ -23,15 +23,24 @@ public class ClientService : IClientService
     {
         await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-        if (string.IsNullOrWhiteSpace(query))
-            return new List<Client>();
-
-        var q = query.Trim();
-        return await context.Clients
+        // Пустой запрос — весь список (не более 200 записей), ТЗ 4.3.1.
+        var clients = context.Clients
             .Include(c => c.Cars)
-            .Where(c => c.Phone.Contains(q) || c.LastName.Contains(q))
-            .OrderByDescending(c => c.LastName)
+            .AsNoTracking();
+
+        if (!string.IsNullOrWhiteSpace(query))
+        {
+            var q = query.Trim();
+            clients = clients.Where(c =>
+                c.Phone.Contains(q) ||
+                c.LastName.Contains(q) ||
+                c.Cars.Any(car => car.PlateNumber.Contains(q)));
+        }
+
+        return await clients
+            .OrderBy(c => c.LastName)
             .ThenBy(c => c.FirstName)
+            .Take(200)
             .ToListAsync(cancellationToken);
     }
 

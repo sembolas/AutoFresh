@@ -13,9 +13,12 @@
         Background="{StaticResource BackgroundBrush}">
 
     <Window.Resources>
-        <!-- Разделы пока представлены заглушками (этапы 5–9 плана работ). -->
+        <!-- Разделы: реальные экраны и заглушки (этапы 5–9 плана работ). -->
         <DataTemplate DataType="{x:Type vm:PlaceholderViewModel}">
             <views:PlaceholderView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ClientsViewModel}">
+            <views:ClientsView />
         </DataTemplate>
     </Window.Resources>
 
@@ -83,8 +86,8 @@
         <!-- Рабочая область -->
         <Grid Grid.Column="1" Margin="24">
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
             <ContentControl Grid.Row="0" Content="{Binding CurrentSection}" />

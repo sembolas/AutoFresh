@@ -6,6 +6,7 @@ using Automoyka.App.Views;
 using Automoyka.Data.Context;
 using Automoyka.Data.Seed;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Automoyka.App;
@@ -39,7 +40,9 @@ public partial class App : Application
             return;
         }
 
-        var main = new MainWindow(Services.GetRequiredService<MainViewModel>());
+        var main = new MainWindow(
+            Services.GetRequiredService<MainViewModel>(),
+            Services.GetRequiredService<IConfiguration>());
         MainWindow = main;
         main.Show();
     }

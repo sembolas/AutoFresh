@@ -28,6 +28,8 @@ public static class AppServices
 
         var services = new ServiceCollection();
 
+        services.AddSingleton(configuration);
+
         services.AddDbContextFactory<AutomoykaDbContext>(options =>
             options.UseNpgsql(connectionString));
 

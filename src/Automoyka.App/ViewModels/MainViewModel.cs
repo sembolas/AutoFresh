@@ -40,7 +40,7 @@ public class MainViewModel : ViewModelBase
         AuditCommand = new RelayCommand(_ => OpenSection("Журнал событий",
             "События системы и аудит значимых действий — этап 9."), _ => CanViewAudit);
 
-        SignOutCommand = new RelayCommand(_ => SignOut());
+        SignOutCommand = new RelayCommand(_ => EndSession());
 
         // Стартовый раздел зависит от прав: у оператора — расписание,
         // у руководителя — отчёты, у администратора — первый доступный.
@@ -95,6 +95,17 @@ public class MainViewModel : ViewModelBase
     /// <summary>Запрос выхода из сеанса — окно закрывает главное окно.</summary>
     public event Action? SignOutRequested;
 
+    /// <summary>
+    /// Завершение сеанса: очистка текущей сессии и закрытие главного окна.
+    /// Повторный вход выполняется через окно авторизации (ТЗ 4.2.1).
+    /// </summary>
+    public void EndSession()
+    {
+        _authentication.SignOut();
+        AppLog.Info("Сеанс завершён пользователем.");
+        SignOutRequested?.Invoke();
+    }
+
     private void OpenInitialSection()
     {
         if (CanViewSchedule)
@@ -111,12 +122,5 @@ public class MainViewModel : ViewModelBase
     {
         CurrentSection = new PlaceholderViewModel(title, description);
         StatusMessage = $"Раздел: {title}";
-    }
-
-    private void SignOut()
-    {
-        _authentication.SignOut();
-        AppLog.Info("Сеанс завершён пользователем.");
-        SignOutRequested?.Invoke();
     }
 }

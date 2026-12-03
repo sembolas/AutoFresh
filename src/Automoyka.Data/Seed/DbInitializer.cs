@@ -101,11 +101,3 @@ public static class DbInitializer
         context.SaveChanges();
     }
 }
-
-/// <summary>Наименования ролей, используемые при инициализации и проверке прав.</summary>
-public static class RoleNames
-{
-    public const string Administrator = "Администратор";
-    public const string Operator = "Оператор";
-    public const string Manager = "Руководитель";
-}

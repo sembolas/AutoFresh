@@ -1,3 +1,4 @@
+using Automoyka.App.Services;
 using Automoyka.Core.Interfaces;
 using Automoyka.Data.Context;
 using Automoyka.Data.Services;
@@ -31,6 +32,7 @@ public static class AppServices
             options.UseNpgsql(connectionString));
 
         services.AddSingleton<IAuthenticationService, AuthenticationService>();
+        services.AddSingleton<IPermissionService, PermissionService>();
 
         services.AddTransient<ViewModels.LoginViewModel>();
         services.AddTransient<ViewModels.MainViewModel>();

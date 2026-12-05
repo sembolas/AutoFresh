@@ -26,15 +26,20 @@ public class ClientService : IClientService
         // Пустой запрос — весь список (не более 200 записей), ТЗ 4.3.1.
         var clients = context.Clients
             .Include(c => c.Cars)
+            .ThenInclude(car => car.Model)
+            .ThenInclude(model => model!.Brand)
             .AsNoTracking();
 
         if (!string.IsNullOrWhiteSpace(query))
         {
-            var q = query.Trim();
+            // Поиск без учёта регистра: госномера хранятся заглавными, а телефон
+            // или фамилию могут ввести в другом регистре.
+            var text = query.Trim().ToLowerInvariant();
+
             clients = clients.Where(c =>
-                c.Phone.Contains(q) ||
-                c.LastName.Contains(q) ||
-                c.Cars.Any(car => car.PlateNumber.Contains(q)));
+                c.Phone.ToLower().Contains(text) ||
+                c.LastName.ToLower().Contains(text) ||
+                c.Cars.Any(car => car.PlateNumber.ToLower().Contains(text)));
         }
 
         return await clients
@@ -50,6 +55,8 @@ public class ClientService : IClientService
 
         return await context.Clients
             .Include(c => c.Cars)
+            .ThenInclude(car => car.Model)
+            .ThenInclude(model => model!.Brand)
             .Include(c => c.Bookings)
             .ThenInclude(b => b.Car)
             .Include(c => c.Bookings)

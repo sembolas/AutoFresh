@@ -25,6 +25,7 @@ public static class DbInitializer
         SeedPosts(context);
         SeedServices(context);
         SeedCancelReasons(context);
+        SeedBrandsAndModels(context);
     }
 
     private static void SeedRoles(AutomoykaDbContext context)
@@ -97,6 +98,38 @@ public static class DbInitializer
             new CancelReason { Name = "Перенос по просьбе клиента" },
             new CancelReason { Name = "Дубль записи" },
             new CancelReason { Name = "Пост в обслуживании" });
+
+        context.SaveChanges();
+    }
+
+    /// <summary>
+    /// Справочник марок и моделей: без него форму автомобиля нечем наполнить,
+    /// поэтому базовой набор заводится вместе с остальными справочниками (ТЗ 4.4).
+    /// </summary>
+    private static void SeedBrandsAndModels(AutomoykaDbContext context)
+    {
+        if (context.Brands.Any())
+            return;
+
+        (string Brand, string[] Models)[] catalog =
+        {
+            ("Лада", new[] { "Веста", "Гранта", "Ларгус", "Нива Тревел" }),
+            ("Тойота", new[] { "Камри", "Королла", "Раф-4" }),
+            ("Киа", new[] { "Рио", "Сид", "Спортейдж" }),
+            ("Хёндэ", new[] { "Солярис", "Крета", "Туссан" }),
+            ("Фольксваген", new[] { "Поло", "Тигуан", "Гольф" }),
+            ("Шкода", new[] { "Октавия", "Рапид", "Кодиак" }),
+            ("Рено", new[] { "Логан", "Дастер", "Меган" }),
+            ("Ниссан", new[] { "Кашкай", "Икстрейл", "Жук" }),
+            ("БМВ", new[] { "3 серия", "X3", "X5" }),
+            ("Мерседес-Бенц", new[] { "C-класс", "E-класс", "GLC" })
+        };
+
+        context.Brands.AddRange(catalog.Select(entry => new Brand
+        {
+            Name = entry.Brand,
+            Models = entry.Models.Select(name => new Model { Name = name }).ToList()
+        }));
 
         context.SaveChanges();
     }

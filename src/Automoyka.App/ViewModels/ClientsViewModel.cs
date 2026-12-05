@@ -34,6 +34,8 @@ public class ClientsViewModel : ViewModelBase
     private string _plateNumber = string.Empty;
     private Brand? _selectedBrand;
     private Model? _selectedModel;
+    private Car? _selectedCar;
+    private bool _isCarEditing;
 
     public ClientsViewModel(IClientService clients, ICarService cars, IPermissionService permissions)
     {
@@ -46,7 +48,14 @@ public class ClientsViewModel : ViewModelBase
         EditClientCommand = new RelayCommand(_ => StartEdit(), _ => CanManage && SelectedClient is not null && !IsEditing);
         SaveClientCommand = new RelayCommand(async _ => await SaveClientAsync(), _ => IsEditing && !IsBusy);
         CancelEditCommand = new RelayCommand(_ => CancelEdit(), _ => IsEditing && !IsBusy);
-        AddCarCommand = new RelayCommand(async _ => await AddCarAsync(), _ => CanManage && SelectedClient is not null && !IsBusy);
+        AddCarCommand = new RelayCommand(async _ => await AddCarAsync(),
+            _ => CanManageCars && SelectedClient is not null && !IsBusy && !IsCarEditing);
+        EditCarCommand = new RelayCommand(async _ => await StartCarEditAsync(),
+            _ => CanManageCars && SelectedCar is not null && !IsBusy && !IsCarEditing);
+        SaveCarCommand = new RelayCommand(async _ => await SaveCarAsync(), _ => IsCarEditing && !IsBusy);
+        CancelCarEditCommand = new RelayCommand(_ => CancelCarEdit(), _ => IsCarEditing && !IsBusy);
+        DeleteCarCommand = new RelayCommand(async _ => await DeleteCarAsync(),
+            _ => CanManageCars && SelectedCar is not null && !IsBusy && !IsCarEditing);
 
         _ = InitializeAsync();
     }
@@ -55,6 +64,9 @@ public class ClientsViewModel : ViewModelBase
     public string Description => "Поиск по телефону, фамилии или госномеру; карточка клиента и его автомобили.";
 
     public bool CanManage => _permissions.Has(AppPermission.ManageClients);
+
+    /// <summary>Добавление, изменение и удаление автомобилей (ТЗ 4.2.2).</summary>
+    public bool CanManageCars => _permissions.Has(AppPermission.ManageCars);
 
     private ObservableCollection<Client> _clientList = new();
     private ObservableCollection<Car> _carList = new();
@@ -149,6 +161,33 @@ public class ClientsViewModel : ViewModelBase
 
     public Model? SelectedModel { get => _selectedModel; set => SetProperty(ref _selectedModel, value); }
 
+    /// <summary>Автомобиль, выбранный в списке автомобилей клиента.</summary>
+    public Car? SelectedCar
+    {
+        get => _selectedCar;
+        set
+        {
+            if (SetProperty(ref _selectedCar, value))
+                CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
+    /// <summary>Форма автомобиля открыта для изменения, а не для добавления.</summary>
+    public bool IsCarEditing
+    {
+        get => _isCarEditing;
+        private set
+        {
+            if (SetProperty(ref _isCarEditing, value))
+            {
+                OnPropertyChanged(nameof(IsCarViewing));
+                CommandManager.InvalidateRequerySuggested();
+            }
+        }
+    }
+
+    public bool IsCarViewing => !IsCarEditing;
+
     // --- Команды ---
 
     public ICommand SearchCommand { get; }
@@ -157,6 +196,10 @@ public class ClientsViewModel : ViewModelBase
     public ICommand SaveClientCommand { get; }
     public ICommand CancelEditCommand { get; }
     public ICommand AddCarCommand { get; }
+    public ICommand EditCarCommand { get; }
+    public ICommand SaveCarCommand { get; }
+    public ICommand CancelCarEditCommand { get; }
+    public ICommand DeleteCarCommand { get; }
 
     private async Task InitializeAsync()
     {
@@ -181,7 +224,13 @@ public class ClientsViewModel : ViewModelBase
             var found = await _clients.SearchAsync(SearchQuery);
             Clients = new ObservableCollection<Client>(found);
             OnPropertyChanged(nameof(Clients));
+
+            // Карточка предыдущего клиента не должна оставаться на экране.
             SelectedClient = null;
+            ClientCars = new ObservableCollection<Car>();
+            BookingHistory = new ObservableCollection<Booking>();
+            OnPropertyChanged(nameof(ClientCars));
+            OnPropertyChanged(nameof(BookingHistory));
         }
         catch (Exception ex)
         {
@@ -207,6 +256,9 @@ public class ClientsViewModel : ViewModelBase
                 full.Bookings.OrderByDescending(b => b.StartTime));
             OnPropertyChanged(nameof(ClientCars));
             OnPropertyChanged(nameof(BookingHistory));
+
+            // Список автомобилей обновлён — выбор и форма сбрасываются.
+            CancelCarEdit();
         }
         catch (Exception ex)
         {
@@ -215,7 +267,7 @@ public class ClientsViewModel : ViewModelBase
         }
     }
 
-    private async Task LoadModelsAsync()
+    private async Task LoadModelsAsync(int? selectModelId = null)
     {
         if (SelectedBrand is null)
         {
@@ -234,7 +286,9 @@ public class ClientsViewModel : ViewModelBase
             }
         }
 
-        SelectedModel = null;
+        SelectedModel = selectModelId is null
+            ? null
+            : Models.FirstOrDefault(m => m.Id == selectModelId.Value);
         OnPropertyChanged(nameof(Models));
     }
 
@@ -361,6 +415,120 @@ public class ClientsViewModel : ViewModelBase
             SelectedBrand = null;
             ErrorMessage = string.Empty;
             AppLog.Info($"Добавлен автомобиль (ID {car.Id}) клиента {SelectedClient.Id}.");
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    /// <summary>Открыть форму автомобиля для редактирования.</summary>
+    private async Task StartCarEditAsync()
+    {
+        var car = SelectedCar;
+        if (car is null)
+            return;
+
+        ErrorMessage = string.Empty;
+        PlateNumber = car.PlateNumber;
+        IsCarEditing = true;
+
+        // Подставляем марку и загружаем модели (без сброса выбранной модели).
+        var brand = car.Model?.Brand;
+        _selectedBrand = brand;
+        OnPropertyChanged(nameof(SelectedBrand));
+        await LoadModelsAsync(car.ModelId);
+    }
+
+    private async Task SaveCarAsync()
+    {
+        var car = SelectedCar;
+        if (car is null)
+            return;
+
+        var plateError = Validators.ValidatePlateNumber(PlateNumber);
+        if (plateError is not null)
+        {
+            ErrorMessage = plateError;
+            return;
+        }
+
+        if (SelectedModel is null)
+        {
+            ErrorMessage = "Выберите марку и модель автомобиля.";
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var plate = PlateNumber.Trim().ToUpperInvariant();
+
+            // Сервис получает копию: при отказе список остаётся в прежнем виде.
+            await _cars.UpdateAsync(new Car
+            {
+                Id = car.Id,
+                ClientId = car.ClientId,
+                ModelId = SelectedModel.Id,
+                PlateNumber = plate
+            });
+
+            car.PlateNumber = plate;
+            car.ModelId = SelectedModel.Id;
+            car.Model = SelectedModel;
+
+            IsCarEditing = false;
+            ErrorMessage = string.Empty;
+            OnPropertyChanged(nameof(ClientCars));
+            AppLog.Info($"Обновлён автомобиль (ID {car.Id}).");
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private void CancelCarEdit()
+    {
+        IsCarEditing = false;
+        SelectedBrand = null;
+        PlateNumber = string.Empty;
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    private async Task DeleteCarAsync()
+    {
+        var car = SelectedCar;
+        if (car is null)
+            return;
+
+        var owner = SelectedClient?.FullName ?? "клиента";
+        var answer = System.Windows.MessageBox.Show(
+            $"Удалить автомобиль «{car.PlateNumber}» владельца {owner}?",
+            "Подтверждение удаления",
+            System.Windows.MessageBoxButton.YesNo,
+            System.Windows.MessageBoxImage.Warning);
+
+        if (answer != System.Windows.MessageBoxResult.Yes)
+            return;
+
+        IsBusy = true;
+        try
+        {
+            await _cars.DeleteAsync(car.Id);
+            ClientCars.Remove(car);
+            OnPropertyChanged(nameof(ClientCars));
+            SelectedCar = null;
+            ErrorMessage = string.Empty;
+            AppLog.Info($"Удалён автомобиль (ID {car.Id}) клиента {SelectedClient?.Id}.");
         }
         catch (Exception ex)
         {

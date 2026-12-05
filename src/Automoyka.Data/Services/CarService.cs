@@ -63,7 +63,14 @@ public class CarService : ICarService
 
         await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-        context.Cars.Update(car);
+        var stored = await context.Cars.FirstOrDefaultAsync(c => c.Id == car.Id, cancellationToken)
+            ?? throw new InvalidOperationException("Автомобиль не найден.");
+
+        // Обновляются только поля автомобиля: связанные марка и модель не перезаписываются.
+        stored.PlateNumber = car.PlateNumber;
+        stored.ModelId = car.ModelId;
+        stored.ClientId = car.ClientId;
+
         await context.SaveChangesAsync(cancellationToken);
     }
 
@@ -96,6 +103,7 @@ public class CarService : ICarService
         await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
         return await context.Models
+            .Include(m => m.Brand)
             .Where(m => m.BrandId == brandId)
             .OrderBy(m => m.Name)
             .AsNoTracking()
@@ -112,5 +120,52 @@ public class CarService : ICarService
             .ThenBy(m => m.Name)
             .AsNoTracking()
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Car>> SearchAsync(
+        string? query,
+        CancellationToken cancellationToken = default)
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+
+        var cars = context.Cars
+            .Include(c => c.Model)
+            .ThenInclude(m => m!.Brand)
+            .Include(c => c.Client)
+            .AsNoTracking();
+
+        if (!string.IsNullOrWhiteSpace(query))
+        {
+            // Поиск без учёта регистра: госномера хранятся заглавными, а фамилию
+            // оператор может ввести со строчной буквы.
+            var text = query.Trim().ToLowerInvariant();
+
+            cars = cars.Where(c =>
+                c.PlateNumber.ToLower().Contains(text) ||
+                c.Client!.LastName.ToLower().Contains(text) ||
+                c.Client!.FirstName.ToLower().Contains(text));
+        }
+
+        return await cars
+            .OrderBy(c => c.PlateNumber)
+            .Take(200)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task DeleteAsync(int carId, CancellationToken cancellationToken = default)
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+
+        var car = await context.Cars.FirstOrDefaultAsync(c => c.Id == carId, cancellationToken)
+            ?? throw new InvalidOperationException("Автомобиль не найден.");
+
+        // Госномер участвует в записях — удаление нарушило бы целостность (ТЗ 5: внешние ключи).
+        var used = await context.Bookings.AnyAsync(b => b.CarId == carId, cancellationToken);
+        if (used)
+            throw new InvalidOperationException(
+                $"Автомобиль «{car.PlateNumber}» участвует в записях, удаление запрещено.");
+
+        context.Cars.Remove(car);
+        await context.SaveChangesAsync(cancellationToken);
     }
 }

@@ -117,22 +117,32 @@
 
                     <!-- Автомобили -->
                     <TextBlock Text="Автомобили" Style="{StaticResource HeaderText}" FontSize="16" Margin="0,24,0,8" />
-                    <ItemsControl ItemsSource="{Binding ClientCars}">
-                        <ItemsControl.ItemTemplate>
+                    <ListBox ItemsSource="{Binding ClientCars}"
+                             SelectedItem="{Binding SelectedCar}"
+                             BorderThickness="0" MaxHeight="170"
+                             HorizontalContentAlignment="Stretch"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto">
+                        <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,6">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="{Binding PlateNumber}" FontWeight="SemiBold" MinWidth="110" />
-                                        <TextBlock Text="{Binding Model.Name}" Margin="8,0,0,0" />
-                                        <TextBlock Text="{Binding Model.Brand.Name}" Margin="8,0,0,0"
-                                                   Style="{StaticResource CaptionText}" />
-                                    </StackPanel>
-                                </Border>
+                                <StackPanel Orientation="Horizontal" Margin="2,4">
+                                    <TextBlock Text="{Binding PlateNumber}" FontWeight="SemiBold" MinWidth="110" />
+                                    <TextBlock Text="{Binding Model.Name}" Margin="8,0,0,0" />
+                                    <TextBlock Text="{Binding Model.Brand.Name}" Margin="8,0,0,0"
+                                               Style="{StaticResource CaptionText}" />
+                                </StackPanel>
                             </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
 
-                    <!-- Добавление автомобиля -->
+                    <!-- Действия с выбранным автомобилем -->
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0"
+                                Visibility="{Binding SelectedCar, Converter={StaticResource NotNullToVisibility}}">
+                        <Button Content="Редактировать" Command="{Binding EditCarCommand}" Margin="0,0,8,0" />
+                        <Button Content="Удалить" Command="{Binding DeleteCarCommand}"
+                                Style="{StaticResource SecondaryButton}" />
+                    </StackPanel>
+
+                    <!-- Форма автомобиля: добавление или редактирование -->
                     <StackPanel Margin="0,12,0,0">
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -153,8 +163,15 @@
                             <TextBox Grid.Column="2" Margin="0,0,8,0"
                                      Text="{Binding PlateNumber, UpdateSourceTrigger=PropertyChanged}"
                                      ToolTip="Госномер, например А123БВ" />
-                            <Button Grid.Column="3" Content="Добавить"
-                                    Command="{Binding AddCarCommand}" />
+                            <StackPanel Grid.Column="3" Orientation="Horizontal">
+                                <Button Content="Добавить" Command="{Binding AddCarCommand}"
+                                        Visibility="{Binding IsCarViewing, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Content="Сохранить" Command="{Binding SaveCarCommand}" Margin="0,0,8,0"
+                                        Visibility="{Binding IsCarEditing, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Content="Отмена" Command="{Binding CancelCarEditCommand}"
+                                        Style="{StaticResource SecondaryButton}"
+                                        Visibility="{Binding IsCarEditing, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
                         </Grid>
                     </StackPanel>
 

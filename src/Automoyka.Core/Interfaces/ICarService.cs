@@ -25,4 +25,10 @@ public interface ICarService
 
     /// <summary>Все модели (с марками).</summary>
     Task<IReadOnlyList<Model>> GetAllModelsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Поиск автомобилей по госномеру или фамилии владельца.</summary>
+    Task<IReadOnlyList<Car>> SearchAsync(string? query, CancellationToken cancellationToken = default);
+
+    /// <summary>Удалить автомобиль (если с ним нет записей).</summary>
+    Task DeleteAsync(int carId, CancellationToken cancellationToken = default);
 }

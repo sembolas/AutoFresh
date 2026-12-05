@@ -41,8 +41,11 @@ public static class AppServices
         services.AddTransient<ViewModels.LoginViewModel>();
         services.AddTransient<ViewModels.MainViewModel>();
         services.AddTransient<ViewModels.ClientsViewModel>();
+        services.AddTransient<ViewModels.CarsViewModel>();
         services.AddSingleton<System.Func<ViewModels.ClientsViewModel>>(
             sp => () => sp.GetRequiredService<ViewModels.ClientsViewModel>());
+        services.AddSingleton<System.Func<ViewModels.CarsViewModel>>(
+            sp => () => sp.GetRequiredService<ViewModels.CarsViewModel>());
 
         return services.BuildServiceProvider();
     }

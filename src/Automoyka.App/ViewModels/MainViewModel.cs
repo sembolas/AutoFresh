@@ -14,19 +14,22 @@ public class MainViewModel : ViewModelBase
 {
     private readonly IAuthenticationService _authentication;
     private readonly IPermissionService _permissions;
+    private readonly Func<ClientsViewModel> _clientsFactory;
+    private readonly Func<CarsViewModel> _carsFactory;
 
     private ViewModelBase? _currentSection;
     private string _statusMessage = "Готово";
 
-    public MainViewModel(IAuthenticationService authentication, IPermissionService permissions)
+    public MainViewModel(IAuthenticationService authentication, IPermissionService permissions,
+        Func<ClientsViewModel> clientsFactory, Func<CarsViewModel> carsFactory)
     {
         _authentication = authentication;
         _permissions = permissions;
+        _clientsFactory = clientsFactory;
+        _carsFactory = carsFactory;
 
-        ClientsCommand = new RelayCommand(_ => OpenSection("Клиенты",
-            "Список клиентов, поиск по телефону и госномеру — этап 5."), _ => CanViewClients);
-        CarsCommand = new RelayCommand(_ => OpenSection("Автомобили",
-            "Марки, модели и госномера автомобилей клиентов — этап 5."), _ => CanViewCars);
+        ClientsCommand = new RelayCommand(_ => OpenClients(), _ => CanViewClients);
+        CarsCommand = new RelayCommand(_ => OpenCars(), _ => CanViewCars);
         ServicesCommand = new RelayCommand(_ => OpenSection("Услуги",
             "Справочник услуг, цены и длительность — этап 6."), _ => CanViewServices);
         PostsCommand = new RelayCommand(_ => OpenSection("Посты",
@@ -43,7 +46,7 @@ public class MainViewModel : ViewModelBase
         SignOutCommand = new RelayCommand(_ => EndSession());
 
         // Стартовый раздел зависит от прав: у оператора — расписание,
-        // у руководителя — отчёты, у администратора — первый доступный.
+        // у руководителя — отчёты, у администратора — клиенты.
         OpenInitialSection();
     }
 
@@ -95,20 +98,11 @@ public class MainViewModel : ViewModelBase
     /// <summary>Запрос выхода из сеанса — окно закрывает главное окно.</summary>
     public event Action? SignOutRequested;
 
-    /// <summary>
-    /// Завершение сеанса: очистка текущей сессии и закрытие главного окна.
-    /// Повторный вход выполняется через окно авторизации (ТЗ 4.2.1).
-    /// </summary>
-    public void EndSession()
-    {
-        _authentication.SignOut();
-        AppLog.Info("Сеанс завершён пользователем.");
-        SignOutRequested?.Invoke();
-    }
-
     private void OpenInitialSection()
     {
-        if (CanViewSchedule)
+        if (CanViewClients)
+            OpenClients();
+        else if (CanViewSchedule)
             OpenSection("Расписание и записи", "Свободные интервалы, создание, перенос и отмена записей — этап 7.");
         else if (CanViewReports)
             OpenSection("Отчёты", "Выручка, загрузка постов, отмены — этап 8.");
@@ -118,9 +112,32 @@ public class MainViewModel : ViewModelBase
             OpenSection("Главная", "Модули подключаются поэтапно согласно плану работ.");
     }
 
+    private void OpenClients() => OpenSection(_clientsFactory(), "Клиенты");
+
+    private void OpenCars() => OpenSection(_carsFactory(), "Автомобили");
+
+    /// <summary>Открыть готовый экран раздела.</summary>
+    private void OpenSection(ViewModelBase section, string title)
+    {
+        CurrentSection = section;
+        StatusMessage = $"Раздел: {title}";
+    }
+
+    /// <summary>Открыть заглушку раздела, который ещё не реализован.</summary>
     private void OpenSection(string title, string description)
     {
         CurrentSection = new PlaceholderViewModel(title, description);
         StatusMessage = $"Раздел: {title}";
+    }
+
+    /// <summary>
+    /// Завершение сеанса: очистка текущей сессии и закрытие главного окна.
+    /// Повторный вход выполняется через окно авторизации (ТЗ 4.2.1).
+    /// </summary>
+    public void EndSession()
+    {
+        _authentication.SignOut();
+        AppLog.Info("Сеанс завершён пользователем.");
+        SignOutRequested?.Invoke();
     }
 }
